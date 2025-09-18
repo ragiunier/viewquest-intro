@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adyen's Proposal for ViewQuest</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Corporate Clarity -->
+    <!-- Application Structure Plan: The application is structured as a narrative journey, guiding the user from ViewQuest's current challenges to Adyen's proposed solution and future growth potential. A sticky top navigation allows users to jump to thematic sections: The Challenge, The Solution, Implementation, Future Growth, and Next Steps. This non-linear, thematic structure is chosen over a simple slide-by-slide format to allow users to explore areas of interest at their own pace, making the complex information more digestible and engaging. Key interactions include a dynamic chart showing authorization rate improvement, a filterable grid of local payment methods, and visual process flows, all designed to translate abstract data into tangible benefits. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: Low Authorization Rates (<50%). Goal: Inform/Compare. Viz: Bar Chart. Interaction: Button click updates chart to show 'After Adyen' rate. Justification: Visually quantifies the core problem and the impact of the solution. Library: Chart.js.
+        - Report Info: List of Local Payment Methods (LPMs). Goal: Organize/Inform. Viz: Interactive card grid. Interaction: Filter buttons to sort by wallet type. Justification: More engaging and user-friendly than a static list, allowing for quick exploration. Library: Vanilla JS.
+        - Report Info: Phased Migration Plan. Goal: Organize/Inform. Viz: HTML/CSS process flow diagram. Interaction: Hover effects to highlight stages. Justification: Simplifies a complex process, making the transition plan appear clear and manageable. Method: HTML/CSS with Tailwind.
+        - Report Info: Key Features (PMU, 3D Secure, etc.). Goal: Inform. Viz: Icon-based feature cards. Interaction: Static display. Justification: Quickly communicates key technical benefits in a scannable format. Method: HTML/CSS with Tailwind.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* slate-50 */
+            color: #334155; /* slate-700 */
+        }
+        
+        /* Adyen Brand Colors */
+        /* Primary Teal: Used for key actions, navigation highlights, and the "optimized" state. */
+        .color-teal-primary { color: #16a34a; }
+        .bg-teal-primary { background-color: #16a34a; }
+        .border-teal-primary { border-color: #16a34a; }
+        
+        /* Accent Green: Used for positive outcomes and success states. */
+        .color-green-accent { color: #16a34a; }
+        .bg-green-accent { background-color: #16a34a; }
+        .text-bold-green { color: rgb(9 174 76); }
+
+        /* General UI Colors */
+        .nav-link {
+            transition: color 0.3s ease, border-bottom-color 0.3s ease;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: #16a34a; /* teal-600 */
+            border-bottom-color: #16a34a; /* teal-600 */
+        }
+        .card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -2px rgb(0 0 0 / 0.1);
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .lpm-card {
+            border: 1px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+        .lpm-card:hover {
+            border-color: #16a34a;
+            box-shadow: 0 4px 6px -1px rgba(13, 148, 136, 0.1);
+        }
+        .timeline-item {
+            position: relative;
+            padding-left: 2.5rem;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 0.5rem;
+            top: 0.5rem;
+            width: 1px;
+            height: 100%;
+            background-color: #cbd5e1; /* slate-300 */
+        }
+        .timeline-item:last-child::before {
+            display: none;
+        }
+        .timeline-dot {
+            position: absolute;
+            left: -0.125rem;
+            top: 0.5rem;
+            width: 1.25rem;
+            height: 1.25rem;
+            border-radius: 9999px;
+            background-color: white;
+            border: 2px solid #16a34a;
+        }
+        .timeline-dot-inner {
+            width: 0.625rem;
+            height: 0.625rem;
+            background-color: #16a34a;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header id="header" class="bg-white/80 backdrop-blur-lg sticky top-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-6 py-3 flex justify-between items-center">
+            <h1 class="text-xl font-bold text-bold-green">Adyen <span class="font-light">for</span> ViewQuest</h1>
+            <div class="hidden md:flex space-x-8">
+                <a href="#challenge" class="nav-link font-medium text-slate-600 pb-1">The Challenge</a>
+                <a href="#solution" class="nav-link font-medium text-slate-600 pb-1">The Solution</a>
+                <a href="#implementation" class="nav-link font-medium text-slate-600 pb-1">Implementation</a>
+                <a href="#next-steps" class="nav-link font-medium text-slate-600 pb-1">Next Steps</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section id="hero" class="py-20 bg-white">
+            <div class="container mx-auto px-6 text-center">
+                <h2 class="text-4xl md:text-5xl font-bold text-bold-green leading-tight">A Strategic Partnership for Growth</h2>
+                <p class="mt-4 text-lg text-slate-600 max-w-3xl mx-auto">An interactive overview of how Adyen can solve ViewQuest's current payment challenges, streamline operations, and unlock future growth opportunities in Malaysia and beyond.</p>
+            </div>
+        </section>
+
+        <section id="challenge" class="py-16 md:py-24">
+            <div class="container mx-auto px-6">
+                <div class="text-center max-w-3xl mx-auto">
+                    <h3 class="text-3xl font-bold text-bold-green">Understanding ViewQuest's Current Landscape</h3>
+                    <p class="mt-4 text-slate-600">ViewQuest faces several critical payment challenges that impact revenue, operational efficiency, and security. This section breaks down the key issues that our proposed partnership aims to solve, starting with the most pressing concern in the Malaysian market.</p>
+                </div>
+
+                <div class="mt-12 grid md:grid-cols-2 gap-8 items-center">
+                    <div class="card p-6 md:p-8">
+                        <h4 class="text-xl font-semibold text-bold-green">Critical Challenge: Low Authorization Rates</h4>
+                        <p class="mt-2 text-slate-600">The most significant issue in Malaysia is a credit card authorization rate of less than 50%. This directly impacts revenue and customer experience, as legitimate transactions are frequently rejected by banks due to authentication issues. Adyen can help you solve this.</p>
+                        <div class="mt-4 p-4 bg-teal-50 border-l-4 border-teal-500 rounded-r-md">
+                            <p class="text-sm text-teal-800">Adyen's intelligent payment optimization and local acquiring in Malaysia can significantly improve your authorization rates.</p>
+                        </div>
+                        <div class="chart-container mt-6">
+                            <canvas id="authRateChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 gap-6">
+                        <div class="card p-6">
+                            <h4 class="font-semibold text-bold-green">Expiring Ingenico Contract</h4>
+                            <p class="text-sm text-slate-600 mt-1">The looming contract expiration (2 months) creates urgency. The current system also lacks data visibility, making troubleshooting difficult.</p>
+                        </div>
+                        <div class="card p-6">
+                            <h4 class="font-semibold text-bold-green">Fragmented Payment System</h4>
+                            <p class="text-sm text-slate-600 mt-1">Juggling multiple PSPs (Zuora + Ingenico, Mopay) for different flows leads to operational complexity and painful reconciliation.</p>
+                        </div>
+                         <div class="card p-6">
+                            <h4 class="font-semibold text-bold-green">PCI DSS & Compliance Burden</h4>
+                            <p class="text-sm text-slate-600 mt-1">ViewQuest wishes to offload the complexities of PCI DSS compliance, relying on a trusted PSP to handle security.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="solution" class="py-16 md:py-24 bg-white">
+            <div class="container mx-auto px-6">
+                <div class="text-center max-w-3xl mx-auto">
+                    <h3 class="text-3xl font-bold text-bold-green">Adyen's Solution: A Unified and Optimized Platform</h3>
+                    <p class="mt-4 text-slate-600">Adyen provides a comprehensive solution designed to directly address ViewQuest's challenges. From leveraging machine learning to boost authorization rates to offering a vast portfolio of local payment methods, our platform unifies and enhances your entire payment ecosystem.</p>
+                </div>
+                <div class="mt-12 grid md:grid-cols-2 gap-8 items-center">
+                    <div class="card p-6 md:p-8">
+                         <h4 class="text-xl font-semibold text-bold-green">Boosting Authorization with Intelligent Optimization</h4>
+                        <p class="mt-2 text-slate-600">Adyen's core technology, including local acquiring in Malaysia, uses machine learning to intelligently route transactions, significantly improving success rates. Gain granular insights into refusal reasons to further optimize your payment flows.</p>
+                    </div>
+
+                    <div class="card p-6 md:p-8">
+                        <h4 class="text-xl font-semibold text-bold-green">Unlock Local Payment Methods (LPMs)</h4>
+                         <p class="mt-2 text-slate-600">Expand customer choice and capture more revenue by offering the payment methods your Malaysian customers prefer. All managed through a single integration, with no need for individual contracts.</p>
+                        <div id="lpmGrid" class="mt-4 grid grid-cols-2 lg:grid-cols-3 gap-4 text-center">
+                            <div class="p-4 bg-white rounded-lg shadow-sm lpm-card">
+                                <h5 class="text-sm font-semibold text-slate-700">GrabPay</h5>
+                            </div>
+                            <div class="p-4 bg-white rounded-lg shadow-sm lpm-card">
+                                <h5 class="text-sm font-semibold text-slate-700">Touch 'n Go</h5>
+                            </div>
+                            <div class="p-4 bg-white rounded-lg shadow-sm lpm-card">
+                                <h5 class="text-sm font-semibold text-slate-700">WeChat Pay</h5>
+                            </div>
+                            <div class="p-4 bg-white rounded-lg shadow-sm lpm-card">
+                                <h5 class="text-sm font-semibold text-slate-700">Apple Pay</h5>
+                            </div>
+                            <div class="p-4 bg-white rounded-lg shadow-sm lpm-card">
+                                <h5 class="text-sm font-semibold text-slate-700">Google Pay</h5>
+                            </div>
+                            <a href="https://www.adyen.com/payment-methods?country=Malaysia&channel=Online" target="_blank" class="p-4 bg-white rounded-lg shadow-sm lpm-card flex items-center justify-center">
+                                <h5 class="text-sm font-semibold text-bold-green hover:underline">Full list</h5>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="implementation" class="py-16 md:py-24">
+            <div class="container mx-auto px-6">
+                <div class="text-center max-w-3xl mx-auto">
+                    <h3 class="text-3xl font-bold text-bold-green">Seamless Integration & Phased Migration</h3>
+                    <p class="mt-4 text-slate-600">We propose a smooth, phased transition that minimizes disruption to your existing operations. Our robust integration with Zuora allows you to replace Ingenico for card payments first, while building a direct integration for LPMs to leverage Adyen's full capabilities.</p>
+                </div>
+
+                <div class="mt-12 grid lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-2 card p-6 md:p-8">
+                        <h4 class="text-xl font-semibold text-bold-green">Proposed Implementation Timeline</h4>
+                        <div class="mt-6 space-y-8">
+                            <div class="timeline-item">
+                                <div class="timeline-dot flex items-center justify-center"><div class="timeline-dot-inner rounded-full"></div></div>
+                                <h5 class="font-semibold text-bold-green">Phase 1: Card Payment Migration</h5>
+                                <p class="text-slate-600 mt-1">Integrate Adyen behind your existing Zuora setup to handle all card payments. This ensures a seamless switch from Ingenico with minimal changes to your current card processing flow.</p>
+                            </div>
+                            <div class="timeline-item">
+                                <div class="timeline-dot flex items-center justify-center"><div class="timeline-dot-inner rounded-full"></div></div>
+                                <h5 class="font-semibold text-bold-green">Phase 2: Direct LPM Integration</h5>
+                                <p class="text-slate-600 mt-1">Build a direct integration with Adyen to handle Local Payment Methods. This unlocks our full LPM portfolio and provides greater control and visibility for these crucial payment types.</p>
+                            </div>
+                            <div class="timeline-item">
+                                <div class="timeline-dot flex items-center justify-center"><div class="timeline-dot-inner rounded-full"></div></div>
+                                <h5 class="font-semibold text-bold-green">Phase 3: Unified Operations</h5>
+                                <p class="text-slate-600 mt-1">With both cards and LPMs running through Adyen, your teams can leverage our unified dashboard for consolidated reconciliation, reporting, and troubleshooting, greatly simplifying operations.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-6">
+                        <div class="card p-6">
+                            <h4 class="font-semibold text-bold-green">Full Visibility & Control</h4>
+                            <p class="text-sm text-slate-600 mt-1">The lack of visibility has been a major pain point. Adyen's platform provides a comprehensive suite of dashboards and data to give your team the full picture they've been missing. You can analyze every transaction, view real-time API logs for easy debugging, and gain deep insight into refusal reasons to identify trends and improve your payment performance. Access our full suite of tools and data through the <a href="https://docs.adyen.com/platforms/quickstart-guide/customer-area/" target="_blank" class="text-teal-600 hover:underline">Customer Area documentation</a>.</p>
+                        </div>
+                        <div class="card p-6">
+                            <h4 class="font-semibold text-bold-green">Robust Reconciliation</h4>
+                            <p class="text-sm text-slate-600 mt-1">Utilize both Real-Time and Batch Gateway Reconciliation for settlements, rejections, and chargebacks, closing gaps in your current process.</p>
+                        </div>
+                        <div class="card p-6">
+                            <h4 class="font-semibold text-bold-green">Simplified PCI DSS</h4>
+                            <p class="text-sm text-slate-600 mt-1">Adyen's certified platform handles PCI compliance across all integration methods, removing this burden from your team.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="growth" class="py-16 md:py-24 bg-white">
+            <div class="container mx-auto px-6">
+                <div class="text-center max-w-3xl mx-auto">
+                    <h3 class="text-3xl font-bold text-bold-green">Future-Proofing Your Payments for Growth</h3>
+                    <p class="mt-4 text-slate-600">Our partnership is designed not just to solve today's problems but to provide a scalable foundation for tomorrow. Adyen's flexible architecture supports your growth in Malaysia and beyond, with features designed to optimize both recurring and one-time payments.</p>
+                </div>
+                <div class="mt-12 grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <div class="card p-6">
+                        <h4 class="font-semibold text-bold-green">Flexible Integration</h4>
+                        <p class="text-sm text-slate-600 mt-1">Adyen offers a scalable integration that grows with your business. You can start with our pre-built solutions that require a few lines of code and extend as your needs evolve, giving you full control without replacing your initial code. The same integration works across all payment methods and regions for web, mobile, and native applications. Find more details in our <a href="https://docs.adyen.com/online-payments/build-your-integration/sessions-flow/?platform=Web&integration=Drop-in&version=6.21.0" target="_blank" class="text-teal-600 hover:underline">Online Integration documentation</a>.</p>
+                    </div>
+                    <div class="card p-6">
+                        <h4 class="font-semibold text-bold-green">Scalable Architecture</h4>
+                        <p class="text-sm text-slate-600 mt-1">Progressively switch fully to Adyen when you desire more direct control, moving away from intermediaries without needing a new integration.</p>
+                    </div>
+                     <div class="card p-6">
+                        <h4 class="font-semibold text-bold-green">Global Platform, Local Settlement</h4>
+                        <p class="text-sm text-slate-600 mt-1">Easily support your Singapore operations and future expansion with a consistent platform, while settling Malaysian transactions in MYR.</p>
+                    </div>
+                    <div class="card p-6">
+                        <h4 class="font-semibold text-bold-green">Payment Method Updater (PMU)</h4>
+                        <p class="text-sm text-slate-600 mt-1">Automatically update Visa and MasterCard details to ensure higher success rates for recurring subscription payments, reducing churn.</p>
+                    </div>
+                     <div class="card p-6">
+                        <h4 class="font-semibold text-bold-green">Secure Tokenization</h4>
+                        <p class="text-sm text-slate-600 mt-1">Securely handle recurring payments through both Zuora and direct integrations with our tokenization for stored credentials.</p>
+                    </div>
+                     <div class="card p-6">
+                        <h4 class="font-semibold text-bold-green">3D Secure 2.0</h4>
+                        <p class="text-sm text-slate-600 mt-1">Enhance security and improve authorization rates for card transactions with built-in support for the latest authentication standards.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="next-steps" class="py-16 md:py-24">
+            <div class="container mx-auto px-6">
+                <div class="text-center max-w-3xl mx-auto">
+                    <h3 class="text-3xl font-bold text-bold-green">Proposed Next Steps</h3>
+                    <p class="mt-4 text-slate-600">We are excited about the potential of this partnership and propose the following steps to move forward. Our goal is to align with your timeline and ensure all stakeholders are engaged in this strategic decision.</p>
+                </div>
+                <div class="mt-12 max-w-4xl mx-auto grid md:grid-cols-3 gap-8 text-center">
+                    <div class="card p-6">
+                        <div class="text-3xl">1.</div>
+                        <h4 class="font-semibold text-bold-green">Review & Feedback</h4>
+                        <p class="text-sm text-slate-600 mt-1">We welcome your feedback on this proposal to ensure we've accurately captured your priorities.</p>
+                    </div>
+                    <div class="card p-6">
+                        <div class="text-3xl">2.</div>
+                        <h4 class="font-semibold text-bold-green">Executive Meeting</h4>
+                        <p class="text-sm text-slate-600 mt-1">Arrange a meeting with your CEO and COO to discuss the strategic advantages for ViewQuest.</p>
+                    </div>
+                    <div class="card p-6">
+                        <div class="text-3xl">3.</div>
+                        <h4 class="font-semibold text-bold-green">Define Timeline</h4>
+                        <p class="text-sm text-slate-600 mt-1">Discuss your goal of replacing Ingenico and going live by early November.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-slate-800 text-slate-300 py-8">
+        <div class="container mx-auto px-6 text-center">
+            <p>&copy; 2025 Adyen. All rights reserved.</p>
+            <p class="text-sm text-slate-400 mt-2">This is a confidential proposal prepared for ViewQuest.</p>
+        </div>
+    </footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const navLinks = document.querySelectorAll('.nav-link');
+    const header = document.getElementById('header');
+    const headerHeight = header.offsetHeight;
+
+    navLinks.forEach(link => {
+        link.addEventListener('click', function (e) {
+            e.preventDefault();
+            const targetId = this.getAttribute('href');
+            const targetElement = document.querySelector(targetId);
+            if (targetElement) {
+                const elementPosition = targetElement.getBoundingClientRect().top;
+                const offsetPosition = elementPosition + window.pageYOffset - headerHeight;
+                window.scrollTo({
+                    top: offsetPosition,
+                    behavior: 'smooth'
+                });
+            }
+        });
+    });
+    
+    const sections = document.querySelectorAll('main section');
+    window.addEventListener('scroll', () => {
+        let current = '';
+        sections.forEach(section => {
+            const sectionTop = section.offsetTop - headerHeight - 50;
+            if (pageYOffset >= sectionTop) {
+                current = section.getAttribute('id');
+            }
+        });
+
+        navLinks.forEach(link => {
+            link.classList.remove('active');
+            if (link.getAttribute('href') === '#' + current) {
+                link.classList.add('active');
+            }
+        });
+    });
+
+    const ctx = document.getElementById('authRateChart').getContext('2d');
+    const initialData = {
+        labels: ['Current Rate (Malaysia)'],
+        datasets: [{
+            label: 'Authorization Rate',
+            data: [49],
+            backgroundColor: ['#f43f5e'],
+            borderColor: ['#be123c'],
+            borderWidth: 1,
+            maxBarThickness: 80
+        }]
+    };
+
+    const authRateChart = new Chart(ctx, {
+        type: 'bar',
+        data: initialData,
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    max: 100,
+                    ticks: {
+                        callback: function(value) {
+                            return value + '%'
+                        }
+                    }
+                },
+                y: {
+                    grid: {
+                        display: false
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return 'Rate: ' + context.raw + '%';
+                        }
+                    }
+                }
+            }
+        }
+    });
+});
+</script>
+</body>
+</html>
